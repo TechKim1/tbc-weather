@@ -1,0 +1,19 @@
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  min-height: 100vh;
+  /* 방송 스타일 하늘 그라디언트 */
+  background:
+    radial-gradient(ellipse 60% 35% at 80% 12%, rgba(255, 220, 100, .18) 0%, transparent 70%),
+    linear-gradient(175deg, #0d2952 0%, #1a5490 28%, #2e86c1 55%, #5dade2 75%, #a9cce3 100%);
+  background-attachment: fixed;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}

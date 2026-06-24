@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>주간 날씨</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(175deg, #0d2952 0%, #1a5490 28%, #2e86c1 55%, #5dade2 75%, #a9cce3 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 20px;
+}
+
+/* ── 하늘 배경 광원 ── */
+body::before {
+  content:'';
+  position:fixed; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 15%, rgba(255,220,100,.18) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 30% at 15% 80%, rgba(30,80,160,.25) 0%, transparent 70%);
+}
+
+/* ════════════════════════════════════════
+   날씨 패널
+════════════════════════════════════════ */
+.weather-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 1360px;
+  filter: drop-shadow(0 16px 40px rgba(0,20,60,.4));
+}
+
+.weather-panel {
+  background: rgba(255,255,255,.93);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: panelIn .55s cubic-bezier(.22,1,.36,1) both;
+}
+
+@keyframes panelIn {
+  from { opacity:0; transform:translateY(-28px) scale(.98); }
+  to   { opacity:1; transform:translateY(0)     scale(1);   }
+}
+
+/* 헤더 */
+.panel-header {
+  background: linear-gradient(100deg, #1552a0 0%, #1d72cc 100%);
+  padding: 14px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid rgba(255,255,255,.15);
+}
+
+.panel-title {
+  color: #fff;
+  font-size: clamp(18px, 2.2vw, 26px);
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.panel-subtitle {
+  color: rgba(255,255,255,.8);
+  font-size: clamp(13px, 1.3vw, 17px);
+  font-weight: 400;
+}
+
+/* ── 카드 행 ── */
+.cards-row {
+  display: flex;
+  align-items: stretch;
+}
+
+/* ── 날짜 카드 ── */
+.day-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 6px 18px;
+  border-right: 1px solid rgba(180,210,245,.65);
+  position: relative;
+  opacity: 0;
+  transform: translateY(18px);
+  animation: cardIn .38s cubic-bezier(.22,1,.36,1)
+             calc(var(--i, 0) * 85ms + 380ms) both;
+}
+.day-card:last-child { border-right: none; }
+.day-card.today { background: rgba(21,82,160,.07); }
+
+@keyframes cardIn {
+  from { opacity:0; transform:translateY(18px); }
+  to   { opacity:1; transform:translateY(0);    }
+}
+
+/* 요일 */
+.day-name {
+  font-size: clamp(15px, 1.7vw, 22px);
+  font-weight: 800;
+  color: #1a3a6b;
+  line-height: 1;
+}
+.day-card.today .day-name { color: #1552a0; }
+
+/* 날짜 번호 */
+.day-date {
+  font-size: clamp(11px, 1vw, 14px);
+  color: #6a8ab0;
+  margin-top: 4px;
+}
+
+/* 날씨 아이콘 */
+.icon-wrap {
+  width:  clamp(48px, 6vw, 72px);
+  height: clamp(48px, 6vw, 72px);
+  margin: 10px 0 8px;
+  flex-shrink: 0;
+}
+.icon-wrap svg { width:100%; height:100%; }
+
+/* 기온 섹션 */
+.temp-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: auto;
+  gap: 3px;
+  width: 100%;
+}
+
+/* 기온 막대 */
+.temp-bar-wrap {
+  width: 18px;
+  height: clamp(44px, 5.5vw, 64px);
+  position: relative;
+}
+.temp-bar-bg {
+  width: 100%;
+  height: 100%;
+  background: rgba(180,215,250,.45);
+  border-radius: 9px;
+  overflow: hidden;
+  position: relative;
+}
+.temp-bar-fill {
+  position: absolute;
+  left: 0; right: 0;
+  top: var(--top);
+  height: var(--height);
+  background: linear-gradient(to bottom, #e53935, #1e88e5);
+  border-radius: 9px;
+  transform: scaleY(0);
+  transform-origin: top;
+  animation: barFill .55s cubic-bezier(.22,1,.36,1)
+             calc(var(--i, 0) * 85ms + 1050ms) both;
+}
+@keyframes barFill {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+
+.temp-high {
+  font-size: clamp(14px, 1.7vw, 20px);
+  font-weight: 800;
+  color: #c62828;
+  line-height: 1;
+}
+.temp-low {
+  font-size: clamp(12px, 1.4vw, 16px);
+  font-weight: 600;
+  color: #1565c0;
+  line-height: 1;
+}
+
+/* ════════════════════════════════════════
+   컨트롤 바
+════════════════════════════════════════ */
+.controls {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255,255,255,.18);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,.25);
+  padding: 7px 14px;
+  border-radius: 28px;
+}
+
+.ctrl-label { color:#fff; font-size:13px; font-weight:600; white-space:nowrap; }
+
+input.ctrl-input, select.ctrl-select {
+  background: rgba(255,255,255,.9);
+  border: none;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #1a3a6b;
+  outline: none;
+}
+input.ctrl-input:focus, select.ctrl-select:focus {
+  box-shadow: 0 0 0 2px #5dade2;
+}
+.input-loc-name  { width: 62px; }
+.input-coord     { width: 82px; }
+
+.btn {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 20px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.btn:hover  { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.btn:active { transform: translateY(0);    box-shadow: none; }
+.btn-light  { background: rgba(255,255,255,.88); color: #1552a0; }
+.btn-primary{ background: #1552a0;              color: #fff;    }
+.btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+.status-bar {
+  color: rgba(255,255,255,.65);
+  font-size: 12px;
+  text-align: center;
+  margin-top: 10px;
+  min-height: 16px;
+}
+
+/* ════════════════════════════════════════
+   내보내기 오버레이
+════════════════════════════════════════ */
+#export-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,15,40,.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  backdrop-filter: blur(6px);
+}
+.export-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 36px 48px;
+  text-align: center;
+  min-width: 300px;
+  box-shadow: 0 24px 64px rgba(0,0,0,.35);
+}
+.export-card h3 { font-size:18px; color:#1a3a6b; margin-bottom:18px; }
+.prog-bar-wrap {
+  background: #deeaf8;
+  border-radius: 8px;
+  height: 9px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.prog-bar-fill {
+  height:100%;
+  background: linear-gradient(90deg, #1552a0, #2e86c1);
+  border-radius: 8px;
+  width: 0%;
+  transition: width .08s linear;
+}
+.prog-text { font-size:13px; color:#5a7a9a; }
+
+/* 내보내기 전용 캔버스 (숨김) */
+#export-canvas { position:absolute; top:-9999px; left:-9999px; }
+</style>
+</head>
+<body>
+
+<div class="weather-wrapper" id="weather-wrapper">
+  <!-- 날씨 패널 -->
+  <div class="weather-panel" id="weather-panel">
+    <div class="panel-header">
+      <span class="panel-title">주간 날씨</span>
+      <span class="panel-subtitle" id="location-label">서울 ℃</span>
+    </div>
+    <div class="cards-row" id="cards-row">
+      <!-- JS가 채움 -->
+    </div>
+  </div>
+
+  <!-- 컨트롤 -->
+  <div class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">위치</span>
+      <input class="ctrl-input input-loc-name" id="loc-name" type="text"   value="서울" placeholder="이름">
+      <input class="ctrl-input input-coord"    id="loc-lat"  type="number" value="37.5665" step="0.01">
+      <input class="ctrl-input input-coord"    id="loc-lon"  type="number" value="126.9780" step="0.01">
+      <button class="btn btn-light" id="refresh-btn">새로고침</button>
+    </div>
+    <button class="btn btn-light" id="replay-btn">▶ 다시 재생</button>
+    <div class="ctrl-group">
+      <select class="ctrl-select" id="res-select">
+        <option value="1920x1080">1920 × 1080</option>
+        <option value="1280x720">1280 × 720</option>
+        <option value="960x540">960 × 540</option>
+      </select>
+      <select class="ctrl-select" id="fps-select">
+        <option value="30">30 fps</option>
+        <option value="60">60 fps</option>
+      </select>
+      <button class="btn btn-primary" id="export-btn">⬇ MP4 내보내기</button>
+      <button class="btn btn-light"   id="gif-btn">⬇ GIF 저장</button>
+    </div>
+  </div>
+
+  <p class="status-bar" id="status-bar"></p>
+</div>
+
+<!-- 내보내기 진행 오버레이 -->
+<div id="export-overlay" style="display:none">
+  <div class="export-card">
+    <h3 id="export-title">MP4 인코딩 중…</h3>
+    <div class="prog-bar-wrap"><div class="prog-bar-fill" id="prog-fill"></div></div>
+    <p class="prog-text" id="prog-text">준비 중</p>
+  </div>
+</div>
+
+<!-- 내보내기 전용 오프스크린 캔버스 -->
+<canvas id="export-canvas"></canvas>
+
+<!-- gif.js (GIF 인코더 — 워커 스크립트는 /gif.worker.js 로컬 제공) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
+<!-- mp4-muxer (WebCodecs 기반 MP4 패키징) -->
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@latest/build/mp4-muxer.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   SVG 날씨 아이콘 (방송 스타일)
+═══════════════════════════════════════════════════════════════ */
+const ICONS = {};
+
+// 맑음
+ICONS.sunny = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g stroke="#FFB300" stroke-width="5.5" stroke-linecap="round">
+    <line x1="50" y1="7"  x2="50" y2="19"/>
+    <line x1="79.7" y1="20.3" x2="70.9" y2="29.1"/>
+    <line x1="93" y1="50" x2="81" y2="50"/>
+    <line x1="79.7" y1="79.7" x2="70.9" y2="70.9"/>
+    <line x1="50" y1="93" x2="50" y2="81"/>
+    <line x1="20.3" y1="79.7" x2="29.1" y2="70.9"/>
+    <line x1="7"  y1="50" x2="19" y2="50"/>
+    <line x1="20.3" y1="20.3" x2="29.1" y2="29.1"/>
+  </g>
+  <circle cx="50" cy="50" r="20" fill="#FFB300"/>
+</svg>`;
+
+// 구름많음
+ICONS['partly-cloudy'] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g stroke="#FFB300" stroke-width="4" stroke-linecap="round">
+    <line x1="64" y1="10" x2="64" y2="20"/>
+    <line x1="83.3" y1="16.7" x2="76.2" y2="23.8"/>
+    <line x1="90" y1="36" x2="80" y2="36"/>
+    <line x1="83.3" y1="55.3" x2="76.2" y2="48.2"/>
+    <line x1="64" y1="62" x2="64" y2="53"/>
+    <line x1="44.7" y1="55.3" x2="51.8" y2="48.2"/>
+    <line x1="38" y1="36" x2="48" y2="36"/>
+    <line x1="44.7" y1="16.7" x2="51.8" y2="23.8"/>
+  </g>
+  <circle cx="64" cy="36" r="15" fill="#FFB300"/>
+  <circle cx="28" cy="70" r="19" fill="#B0BEC5"/>
+  <circle cx="50" cy="60" r="23" fill="#B0BEC5"/>
+  <circle cx="72" cy="70" r="16" fill="#B0BEC5"/>
+  <rect x="9" y="70" width="79" height="18" fill="#B0BEC5"/>
+</svg>`;
+
+// 흐림
+ICONS.cloudy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="28" cy="56" r="22" fill="#90A4AE"/>
+  <circle cx="52" cy="44" r="27" fill="#90A4AE"/>
+  <circle cx="74" cy="56" r="19" fill="#90A4AE"/>
+  <rect x="6" y="56" width="88" height="22" fill="#90A4AE"/>
+</svg>`;
+
+// 비
+ICONS.rainy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="26" cy="46" r="20" fill="#6D8FA6"/>
+  <circle cx="50" cy="35" r="25" fill="#6D8FA6"/>
+  <circle cx="74" cy="46" r="18" fill="#6D8FA6"/>
+  <rect x="6" y="46" width="86" height="18" fill="#6D8FA6"/>
+  <g stroke="#42A5F5" stroke-width="3.5" stroke-linecap="round">
+    <line x1="24" y1="70" x2="18" y2="88"/>
+    <line x1="38" y1="68" x2="32" y2="86"/>
+    <line x1="52" y1="70" x2="46" y2="88"/>
+    <line x1="66" y1="68" x2="60" y2="86"/>
+    <line x1="80" y1="70" x2="74" y2="88"/>
+  </g>
+</svg>`;
+
+// 눈
+ICONS.snowy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="26" cy="46" r="20" fill="#90A4AE"/>
+  <circle cx="50" cy="35" r="25" fill="#90A4AE"/>
+  <circle cx="74" cy="46" r="18" fill="#90A4AE"/>
+  <rect x="6" y="46" width="86" height="18" fill="#90A4AE"/>
+  <g fill="#90CAF9">
+    <circle cx="24" cy="72" r="5.5"/>
+    <circle cx="38" cy="71" r="5.5"/>
+    <circle cx="52" cy="72" r="5.5"/>
+    <circle cx="66" cy="71" r="5.5"/>
+    <circle cx="80" cy="72" r="5.5"/>
+    <circle cx="31" cy="85" r="5.5"/>
+    <circle cx="45" cy="84" r="5.5"/>
+    <circle cx="59" cy="85" r="5.5"/>
+    <circle cx="73" cy="84" r="5.5"/>
+  </g>
+</svg>`;
+
+// 비/눈 (진눈깨비)
+ICONS.sleet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="26" cy="46" r="20" fill="#6D8FA6"/>
+  <circle cx="50" cy="35" r="25" fill="#6D8FA6"/>
+  <circle cx="74" cy="46" r="18" fill="#6D8FA6"/>
+  <rect x="6" y="46" width="86" height="18" fill="#6D8FA6"/>
+  <g stroke="#42A5F5" stroke-width="3.2" stroke-linecap="round">
+    <line x1="24" y1="68" x2="19" y2="82"/>
+    <line x1="52" y1="68" x2="47" y2="82"/>
+    <line x1="80" y1="68" x2="75" y2="82"/>
+  </g>
+  <g fill="#90CAF9">
+    <circle cx="38" cy="75" r="5.5"/>
+    <circle cx="66" cy="75" r="5.5"/>
+    <circle cx="24" cy="88" r="5.5"/>
+    <circle cx="52" cy="88" r="5.5"/>
+    <circle cx="80" cy="88" r="5.5"/>
+  </g>
+</svg>`;
+
+/* ═══════════════════════════════════════════════════════════════
+   예시 데이터 (API 실패 시 폴백)
+═══════════════════════════════════════════════════════════════ */
+function getDemoData() {
+  const DAY = ['일','월','화','수','목','금','토'];
+  const DEMO_ICONS  = ['partly-cloudy','sunny','sunny','cloudy','rainy','partly-cloudy','sunny'];
+  const DEMO_TMX    = [27, 28, 30, 27, 24, 26, 28];
+  const DEMO_TMN    = [18, 19, 20, 17, 15, 16, 18];
+  const today = new Date();
+  return Array.from({length:5}, (_, i) => {
+    const d = new Date(today); d.setDate(today.getDate() + i);
+    return { dayName: DAY[d.getDay()], dateNum: d.getDate(),
+             icon: DEMO_ICONS[i], tmx: DEMO_TMX[i], tmn: DEMO_TMN[i] };
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   아이콘 프리로드 (캔버스용 Image 캐시)
+═══════════════════════════════════════════════════════════════ */
+const iconImg = {};
+
+async function preloadIcons() {
+  await Promise.all(
+    Object.entries(ICONS).map(([name, svg]) =>
+      new Promise(res => {
+        const url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'}));
+        const img = new Image();
+        img.onload = () => { iconImg[name] = img; URL.revokeObjectURL(url); res(); };
+        img.onerror = res;
+        img.src = url;
+      })
+    )
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   상태
+═══════════════════════════════════════════════════════════════ */
+let currentData = null;
+let isExporting = false;
+
+/* ═══════════════════════════════════════════════════════════════
+   카드 렌더링 (DOM)
+═══════════════════════════════════════════════════════════════ */
+function renderCards(data) {
+  const allTmx = data.map(d => d.tmx).filter(v => v != null);
+  const allTmn = data.map(d => d.tmn).filter(v => v != null);
+  const maxT = allTmx.length ? Math.max(...allTmx) : 35;
+  const minT = allTmn.length ? Math.min(...allTmn) : 0;
+  const span = Math.max(maxT - minT, 1);
+  const PAD  = 2;  // 막대 위아래 여유
+
+  const row = document.getElementById('cards-row');
+  row.innerHTML = data.map((day, i) => {
+    const tmx = day.tmx ?? maxT;
+    const tmn = day.tmn ?? minT;
+    const topPct    = ((maxT + PAD - tmx) / (span + PAD * 2) * 100).toFixed(1);
+    const heightPct = ((tmx - tmn)        / (span + PAD * 2) * 100).toFixed(1);
+
+    return `
+      <div class="day-card${i===0?' today':''}" style="--i:${i}">
+        <div class="day-name">${day.dayName}</div>
+        <div class="day-date">(${day.dateNum})</div>
+        <div class="icon-wrap">${ICONS[day.icon] ?? ICONS.sunny}</div>
+        <div class="temp-section">
+          <div class="temp-bar-wrap">
+            <div class="temp-bar-bg">
+              <div class="temp-bar-fill" style="
+                --top:${topPct}%;--height:${heightPct}%;--i:${i};
+              "></div>
+            </div>
+          </div>
+          <div class="temp-high">${day.tmx ?? '--'}°</div>
+          <div class="temp-low">${day.tmn  ?? '--'}°</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   애니메이션 재생 (CSS 애니메이션 리셋)
+═══════════════════════════════════════════════════════════════ */
+function playAnimation() {
+  const panel = document.getElementById('weather-panel');
+  panel.style.animation = 'none';
+  panel.offsetHeight; // reflow
+  panel.style.animation = '';
+
+  if (currentData) renderCards(currentData);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   날씨 데이터 가져오기
+═══════════════════════════════════════════════════════════════ */
+async function fetchWeather(lat, lon) {
+  setStatus('날씨 데이터 불러오는 중…');
+  try {
+    const r = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    if (!Array.isArray(j.days) || !j.days.length) throw new Error('데이터 없음');
+    setStatus(`업데이트: ${j.meta?.baseDate} ${j.meta?.baseTime} 발표 (nx=${j.meta?.nx}, ny=${j.meta?.ny})`);
+    return j.days;
+  } catch (e) {
+    console.warn('[weather]', e.message);
+    setStatus(`예시 데이터 사용 중 — API 오류: ${e.message}`);
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ── 캔버스 렌더러 (MP4 내보내기용) ──
+═══════════════════════════════════════════════════════════════ */
+function ease(t) { return 1 - Math.pow(1 - Math.min(Math.max(t,0),1), 3); }
+
+function rrPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,   x+w,y+h, r);
+  ctx.arcTo(x+w,y+h, x,  y+h, r);
+  ctx.arcTo(x,  y+h, x,  y,   r);
+  ctx.arcTo(x,  y,   x+w,y,   r);
+  ctx.closePath();
+}
+
+/**
+ * progress: 0 → 1  (총 duration 기준 정규화 값)
+ *  0.00–0.20  패널 등장
+ *  0.18–0.82  카드 등장 (카드 i 는 0.18 + i*(0.64/n) 에서 시작, 0.18s 지속)
+ *  0.78–1.00  기온 막대 채움
+ */
+function drawExportFrame(ctx, W, H, data, progress) {
+  /* 배경 */
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0,   '#0d2952');
+  bg.addColorStop(0.3, '#1a5490');
+  bg.addColorStop(0.6, '#2e86c1');
+  bg.addColorStop(1,   '#5dade2');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  /* 패널 크기 */
+  const panelW  = Math.min(W * 0.9, 1300);
+  const headerH = Math.round(H * 0.085);
+  const bodyH   = Math.round(H * 0.52);
+  const panelH  = headerH + bodyH;
+  const panelX  = (W - panelW) / 2;
+  const panelY  = (H - panelH) / 2;
+
+  /* 패널 등장 */
+  const panelT = ease(progress / 0.22);
+  ctx.save();
+  ctx.globalAlpha = panelT;
+  ctx.translate(0, (1 - panelT) * 28);
+
+  /* 패널 그림자 */
+  ctx.shadowColor   = 'rgba(0,20,60,.45)';
+  ctx.shadowBlur    = 32;
+  ctx.shadowOffsetY = 12;
+
+  /* 패널 본체 */
+  ctx.fillStyle = 'rgba(255,255,255,.94)';
+  rrPath(ctx, panelX, panelY, panelW, panelH, 16);
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur  = 0;
+
+  /* 헤더 (위 두 모서리만 둥글게) */
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(panelX + 16, panelY);
+  ctx.arcTo(panelX + panelW, panelY,     panelX + panelW, panelY + headerH, 16);
+  ctx.lineTo(panelX + panelW, panelY + headerH);
+  ctx.lineTo(panelX,          panelY + headerH);
+  ctx.arcTo(panelX, panelY, panelX + 16, panelY, 16);
+  ctx.closePath();
+  const hg = ctx.createLinearGradient(panelX, 0, panelX + panelW, 0);
+  hg.addColorStop(0, '#1552a0');
+  hg.addColorStop(1, '#1d72cc');
+  ctx.fillStyle = hg;
+  ctx.fill();
+  ctx.restore();
+
+  /* 헤더 텍스트 */
+  const hfs  = Math.round(headerH * 0.44);
+  const locName = document.getElementById('loc-name')?.value || '서울';
+  ctx.fillStyle    = '#fff';
+  ctx.font         = `900 ${hfs}px "Noto Sans KR", sans-serif`;
+  ctx.textAlign    = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('주간 날씨', panelX + 24, panelY + headerH / 2);
+
+  ctx.font         = `400 ${Math.round(hfs * 0.7)}px "Noto Sans KR", sans-serif`;
+  ctx.fillStyle    = 'rgba(255,255,255,.82)';
+  ctx.textAlign    = 'right';
+  ctx.fillText(locName + ' ℃', panelX + panelW - 22, panelY + headerH / 2);
+
+  /* 기온 범위 계산 */
+  const allTmx = data.map(d => d.tmx).filter(v => v != null);
+  const allTmn = data.map(d => d.tmn).filter(v => v != null);
+  const maxT   = allTmx.length ? Math.max(...allTmx) : 35;
+  const minT   = allTmn.length ? Math.min(...allTmn) : 0;
+  const span   = Math.max(maxT - minT, 1);
+  const PAD    = 2;
+
+  const cardW  = panelW / data.length;
+  const bodyY  = panelY + headerH;
+
+  data.forEach((day, i) => {
+    /* 카드별 등장 */
+    const CARD_SPAN = 0.64;
+    const CARD_DUR  = 0.18;
+    const cardStart = 0.18 + i * (CARD_SPAN / data.length);
+    const cardProg  = ease((progress - cardStart) / CARD_DUR);
+
+    const cx = panelX + (i + 0.5) * cardW;
+    const cy = bodyY;
+
+    ctx.save();
+    ctx.globalAlpha *= cardProg;
+    ctx.translate(0, (1 - cardProg) * 14);
+
+    /* 구분선 */
+    if (i > 0) {
+      ctx.strokeStyle = 'rgba(180,210,245,.6)';
+      ctx.lineWidth   = 1;
+      ctx.beginPath();
+      ctx.moveTo(panelX + i * cardW, bodyY);
+      ctx.lineTo(panelX + i * cardW, bodyY + bodyH);
+      ctx.stroke();
+    }
+
+    /* 오늘 강조 */
+    if (i === 0) {
+      ctx.fillStyle = 'rgba(21,82,160,.07)';
+      ctx.fillRect(panelX, bodyY, cardW, bodyH);
+    }
+
+    /* 요일 */
+    const dayFs = Math.round(bodyH * 0.095);
+    ctx.fillStyle    = i === 0 ? '#1552a0' : '#1a3a6b';
+    ctx.font         = `800 ${dayFs}px "Noto Sans KR", sans-serif`;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(day.dayName, cx, cy + bodyH * 0.04);
+
+    /* 날짜 */
+    const dateFs = Math.round(dayFs * 0.68);
+    ctx.fillStyle = '#6a8ab0';
+    ctx.font      = `400 ${dateFs}px "Noto Sans KR", sans-serif`;
+    ctx.fillText(`(${day.dateNum})`, cx, cy + bodyH * 0.165);
+
+    /* 아이콘 */
+    const iconSz = Math.min(cardW * 0.52, bodyH * 0.3);
+    const imgKey = day.icon in iconImg ? day.icon : 'sunny';
+    if (iconImg[imgKey]) {
+      ctx.drawImage(iconImg[imgKey],
+        cx - iconSz / 2, cy + bodyH * 0.29,
+        iconSz, iconSz);
+    }
+
+    /* 기온 막대 */
+    const barW  = Math.max(cardW * 0.17, 10);
+    const barH  = bodyH * 0.22;
+    const barX  = cx - barW / 2;
+    const barY  = cy + bodyH * 0.62;
+
+    ctx.fillStyle = 'rgba(180,215,250,.45)';
+    rrPath(ctx, barX, barY, barW, barH, barW / 2);
+    ctx.fill();
+
+    const barProg = ease((progress - 0.78) / 0.18);
+    if (day.tmx != null && day.tmn != null) {
+      const topPct = (maxT + PAD - day.tmx) / (span + PAD * 2);
+      const htPct  = (day.tmx - day.tmn)     / (span + PAD * 2);
+      const fillY  = barY + barH * topPct;
+      const fillH  = barH * htPct * barProg;
+      if (fillH > 0.5) {
+        const barGrad = ctx.createLinearGradient(0, fillY, 0, fillY + fillH);
+        barGrad.addColorStop(0, '#e53935');
+        barGrad.addColorStop(1, '#1e88e5');
+        ctx.fillStyle = barGrad;
+        rrPath(ctx, barX, fillY, barW, fillH, barW / 2);
+        ctx.fill();
+      }
+    }
+
+    /* 기온 숫자 */
+    const tempFs = Math.round(bodyH * 0.1);
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'bottom';
+
+    if (day.tmx != null) {
+      ctx.fillStyle = '#c62828';
+      ctx.font      = `800 ${tempFs}px "Noto Sans KR", sans-serif`;
+      ctx.fillText(`${day.tmx}°`, cx, cy + bodyH * 0.91);
+    }
+    if (day.tmn != null) {
+      ctx.fillStyle = '#1565c0';
+      ctx.font      = `600 ${Math.round(tempFs * 0.82)}px "Noto Sans KR", sans-serif`;
+      ctx.fillText(`${day.tmn}°`, cx, cy + bodyH * 0.99);
+    }
+
+    ctx.restore();
+  });
+
+  ctx.restore(); // panel group
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MP4 내보내기 (WebCodecs + mp4-muxer)
+═══════════════════════════════════════════════════════════════ */
+async function exportMP4() {
+  if (isExporting) return;
+
+  if (typeof Mp4Muxer === 'undefined') {
+    alert('mp4-muxer 라이브러리 로드 실패. 인터넷 연결을 확인해 주세요.');
+    return;
+  }
+  if (typeof VideoEncoder === 'undefined') {
+    alert('WebCodecs API를 지원하지 않는 브라우저입니다.\nChrome 94+ 또는 Edge 94+에서 실행해 주세요.');
+    return;
+  }
+
+  const data  = currentData || getDemoData();
+  const [sw, sh] = document.getElementById('res-select').value.split('x').map(Number);
+  const fps   = Number(document.getElementById('fps-select').value);
+  const DURATION = 4;                     // 초
+  const TOTAL    = DURATION * fps;
+
+  isExporting = true;
+  const overlay = document.getElementById('export-overlay');
+  const fill    = document.getElementById('prog-fill');
+  const ptext   = document.getElementById('prog-text');
+  document.getElementById('export-title').textContent = 'MP4 인코딩 중…';
+  fill.style.width = '0%';
+  ptext.textContent = '준비 중';
+  overlay.style.display = 'flex';
+
+  try {
+    const canvas = document.getElementById('export-canvas');
+    canvas.width  = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+
+    const { Muxer, ArrayBufferTarget } = Mp4Muxer;
+    const target = new ArrayBufferTarget();
+    const muxer  = new Muxer({
+      target,
+      video: { codec: 'avc', width: sw, height: sh },
+      fastStart: 'in-memory'
+    });
+
+    const encoder = new VideoEncoder({
+      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      error:  (e)          => console.error('[encoder]', e)
+    });
+    encoder.configure({
+      codec:     'avc1.4d0028',   // High Profile L4.0
+      width:  sw, height: sh,
+      bitrate:   8_000_000,
+      framerate: fps
+    });
+
+    for (let i = 0; i < TOTAL; i++) {
+      const t = i / (TOTAL - 1 || 1);
+      drawExportFrame(ctx, sw, sh, data, t);
+
+      const ts  = Math.round(i * 1_000_000 / fps);
+      const dur = Math.round(1_000_000 / fps);
+      const vf  = new VideoFrame(canvas, { timestamp: ts, duration: dur });
+      encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+      vf.close();
+
+      const pct = Math.round((i + 1) / TOTAL * 100);
+      fill.style.width  = pct + '%';
+      ptext.textContent = `${pct}%  (${i+1} / ${TOTAL} 프레임)`;
+
+      if (i % 15 === 14) await new Promise(r => setTimeout(r, 0));
+    }
+
+    await encoder.flush();
+    muxer.finalize();
+
+    const blob = new Blob([target.buffer], { type: 'video/mp4' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `weather_${sw}x${sh}_${fps}fps.mp4`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    document.getElementById('export-title').textContent = '완료 ✓';
+    ptext.textContent = '파일이 저장되었습니다.';
+    fill.style.width  = '100%';
+    setTimeout(() => { overlay.style.display = 'none'; }, 1800);
+
+  } catch (err) {
+    console.error('[export]', err);
+    document.getElementById('export-title').textContent = '오류 발생';
+    ptext.textContent = err.message;
+    setTimeout(() => { overlay.style.display = 'none'; }, 3500);
+  } finally {
+    isExporting = false;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   유틸
+═══════════════════════════════════════════════════════════════ */
+function setStatus(msg) {
+  document.getElementById('status-bar').textContent = msg;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   이벤트
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('replay-btn').addEventListener('click', playAnimation);
+
+document.getElementById('refresh-btn').addEventListener('click', async () => {
+  const lat  = parseFloat(document.getElementById('loc-lat').value);
+  const lon  = parseFloat(document.getElementById('loc-lon').value);
+  const name = document.getElementById('loc-name').value.trim() || '서울';
+  document.getElementById('location-label').textContent = name + ' ℃';
+  const data = await fetchWeather(lat, lon);
+  currentData = data || getDemoData();
+  renderCards(currentData);
+});
+
+document.getElementById('export-btn').addEventListener('click', exportMP4);
+
+/* ═══════════════════════════════════════════════════════════════
+   GIF 내보내기 (gif.js)
+═══════════════════════════════════════════════════════════════ */
+async function exportGIF() {
+  if (isExporting) return;
+
+  if (typeof GIF === 'undefined') {
+    alert('gif.js 라이브러리 로드 실패. 인터넷 연결을 확인해 주세요.');
+    return;
+  }
+
+  const data      = currentData || getDemoData();
+  const W         = 960;
+  const H         = 540;
+  const FPS       = 12;
+  const DURATION  = 3.5;                         // 초
+  const TOTAL     = Math.round(DURATION * FPS);  // 42 프레임
+  const DELAY_MS  = Math.round(1000 / FPS);      // ~83ms
+
+  isExporting = true;
+
+  const overlay = document.getElementById('export-overlay');
+  const fill    = document.getElementById('prog-fill');
+  const ptext   = document.getElementById('prog-text');
+  document.getElementById('export-title').textContent = 'GIF 인코딩 중…';
+  fill.style.width = '0%';
+  ptext.textContent = '프레임 캡처 준비 중';
+  overlay.style.display = 'flex';
+
+  try {
+    /* 오프스크린 캔버스 */
+    const canvas = document.getElementById('export-canvas');
+    canvas.width  = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    /* gif.js 인스턴스 */
+    const gif = new GIF({
+      workers:      2,
+      quality:      6,          // 1=최고화질(느림) ~ 30=최저화질
+      width:        W,
+      height:       H,
+      repeat:       0,          // 0 = 무한 루프
+      workerScript: '/gif.worker.js',
+    });
+
+    /* 인코딩 진행률 (프레임 캡처 50% + GIF 최적화 50%) */
+    gif.on('progress', p => {
+      const pct = 50 + Math.round(p * 50);
+      fill.style.width  = pct + '%';
+      ptext.textContent = `GIF 최적화 중… ${pct}%`;
+    });
+
+    gif.on('finished', blob => {
+      const url = URL.createObjectURL(blob);
+      const a   = document.createElement('a');
+      a.href     = url;
+      a.download = `weather_${W}x${H}.gif`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      document.getElementById('export-title').textContent = '완료 ✓';
+      ptext.textContent = 'GIF 파일이 저장되었습니다.';
+      fill.style.width  = '100%';
+      setTimeout(() => { overlay.style.display = 'none'; }, 2000);
+      isExporting = false;
+    });
+
+    gif.on('error', err => {
+      console.error('[gif]', err);
+      document.getElementById('export-title').textContent = '오류 발생';
+      ptext.textContent = String(err);
+      setTimeout(() => { overlay.style.display = 'none'; }, 3000);
+      isExporting = false;
+    });
+
+    /* 프레임 캡처 */
+    for (let i = 0; i < TOTAL; i++) {
+      const t = i / (TOTAL - 1 || 1);
+      drawExportFrame(ctx, W, H, data, t);
+      gif.addFrame(canvas, { delay: DELAY_MS, copy: true });  // copy: true 필수
+
+      const pct = Math.round((i + 1) / TOTAL * 50);  // 0~50%
+      fill.style.width  = pct + '%';
+      ptext.textContent = `프레임 캡처 중… ${pct * 2}%`;
+
+      if (i % 6 === 5) await new Promise(r => setTimeout(r, 0));
+    }
+
+    ptext.textContent = 'GIF 색상 최적화 중… (잠시 기다려 주세요)';
+    gif.render();  // 비동기 — finished 이벤트로 완료 처리
+
+  } catch (err) {
+    console.error('[gif export]', err);
+    document.getElementById('export-title').textContent = '오류 발생';
+    ptext.textContent = err.message;
+    setTimeout(() => { overlay.style.display = 'none'; }, 3000);
+    isExporting = false;
+  }
+}
+
+document.getElementById('gif-btn').addEventListener('click', exportGIF);
+
+/* ═══════════════════════════════════════════════════════════════
+   초기화
+═══════════════════════════════════════════════════════════════ */
+(async () => {
+  await preloadIcons();
+  await document.fonts.ready;
+
+  const lat = parseFloat(document.getElementById('loc-lat').value);
+  const lon = parseFloat(document.getElementById('loc-lon').value);
+  const fetched = await fetchWeather(lat, lon);
+  currentData = fetched || getDemoData();
+  renderCards(currentData);
+})();
+</script>
+</body>
+</html>

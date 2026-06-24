@@ -1,0 +1,14 @@
+{
+  "name": "tbc-weather",
+  "version": "1.0.0",
+  "description": "주간 날씨 카드 – 기상청 단기예보 API 기반 웹앱 (애니메이션 + MP4 내보내기)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "dotenv": "^16.4.5"
+  }
+}

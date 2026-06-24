@@ -1,0 +1,7 @@
+.env
+node_modules/
+*.mp4
+*.gif
+react-app/.env
+react-app/node_modules/
+react-app/dist/

@@ -1,0 +1,91 @@
+/* ── 래퍼 ── */
+.forecast-wrapper {
+  width: 100%;
+  max-width: 1320px;
+  filter: drop-shadow(0 20px 48px rgba(0,20,80,.4));
+}
+
+/* ── 패널 ── */
+.weekly-forecast {
+  background: rgba(255, 255, 255, .93);
+  backdrop-filter: blur(4px);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* ── 헤더 ── */
+.forecast-header {
+  background: linear-gradient(100deg, #1552a0, #1d72cc);
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid rgba(255,255,255,.15);
+}
+
+.forecast-title {
+  color: #fff;
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 900;
+  letter-spacing: -.5px;
+}
+
+.forecast-subtitle {
+  color: rgba(255,255,255,.82);
+  font-size: clamp(14px, 1.4vw, 18px);
+  font-weight: 400;
+}
+
+/* ── 에러 배너 ── */
+.forecast-error {
+  background: rgba(255,200,80,.18);
+  color: #7a5800;
+  padding: 8px 28px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255,200,80,.3);
+}
+
+/* ── 카드 행 ── */
+.cards-row {
+  display: grid;
+  /* columns are set inline based on day count */
+  overflow-x: auto;
+}
+
+/* ── 발표 정보 ── */
+.forecast-meta {
+  color: #8fa8c8;
+  font-size: 11px;
+  text-align: right;
+  padding: 4px 16px 6px;
+}
+
+/* ── 로딩 ── */
+.forecast-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: rgba(255,255,255,.9);
+  min-height: 280px;
+  font-size: 16px;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid rgba(255,255,255,.28);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .75s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── 모바일 ── */
+@media (max-width: 700px) {
+  .cards-row {
+    grid-template-columns: repeat(7, 130px) !important;
+  }
+}
